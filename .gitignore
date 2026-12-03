@@ -23,3 +23,7 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 test-results/
+
+# Claude Code (lokale Worktrees und Einstellungen)
+.claude/worktrees/
+.claude/settings.local.json
