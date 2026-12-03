@@ -27,7 +27,7 @@
     "@playwright/test": "^1.59.1",
     "@tailwindcss/typography": "^0.5.16",
     "autoprefixer": "^10.5.0",
-    "sass-embedded": "^1.83.4",
+    "sass": "^1.108.2",
     "vitest": "^4.1.5"
   }
 }
