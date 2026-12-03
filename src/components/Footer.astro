@@ -8,6 +8,11 @@ import type { Config, Wisdom } from "../lib/types";
 const navigation: Config = await cached("navigation", () => getConfigByID(CONTENTFUL_IDS.navigation));
 const wisdoms: Wisdom[] = await cached("wisdoms", getWisdoms);
 
+// Nur Einträge, die in Contentful unter "visible" den Wert "footer" haben
+const footerLinks = Array.isArray(navigation?.data)
+  ? navigation.data.filter((item: any) => item.visible?.includes("footer"))
+  : [];
+
 // ⚡ Zufallszahl-Generator
 function getRandomInteger(min: number, max: number): number {
   if (min > max) return -1;
@@ -41,8 +46,7 @@ const quote = wisdoms.length > 0
   <nav class="p-4">
     <ul class="pt-3 md:pt-0 md:ps-2 border-t md:border-t-0 md:border-s border-white md:text-left font-smallCaps lowercase tracking-wider">
       {
-        Array.isArray(navigation.data)
-          ? navigation.data.map((item: any) => (
+        footerLinks.map((item: any) => (
               <li>
                 <a
                   class="block px-4 py-1 hover:underline underline-offset-4 hover:bg-black/10"
@@ -52,7 +56,6 @@ const quote = wisdoms.length > 0
                 </a>
               </li>
             ))
-          : <li>Keine Navigation gefunden</li>
       }
     </ul>
   </nav>
