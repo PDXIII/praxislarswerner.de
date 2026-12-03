@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import SectionHeader from "./SectionHeader.astro";
+import { getJobOffer } from "../lib/jobOffer";
 
 interface TeamMember {
   params: { slug: string };
@@ -15,6 +16,9 @@ interface TeamMember {
 }
 
 const { teamMembers } = Astro.props as { teamMembers: TeamMember[] };
+
+// Link nur zeigen, wenn in Contentful ein Stellenangebot aktiv ist
+const jobOffer = await getJobOffer();
 ---
 
 <section class="xl:container mx-auto px-4 mb-8">
@@ -47,4 +51,11 @@ const { teamMembers } = Astro.props as { teamMembers: TeamMember[] };
       );
     })}
   </ul>
+  {jobOffer && (
+    <h3 class="mt-12 text-center text-brand font-smallCaps tracking-wide text-2xl">
+      <a href={`/${jobOffer.params.slug}`} class="hover:underline underline-offset-4">
+        Werde Teil des Teams
+      </a>
+    </h3>
+  )}
 </section>

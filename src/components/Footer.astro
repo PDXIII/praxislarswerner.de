@@ -2,10 +2,16 @@
 import { getConfigByID, getWisdoms } from "../lib/API";
 import { CONTENTFUL_IDS } from "../lib/constants";
 import { cached } from "../lib/cached";
+import JobOfferBanner from "./JobOfferBanner.astro";
 import type { Config, Wisdom } from "../lib/types";
 
 const navigation: Config = await cached("navigation", () => getConfigByID(CONTENTFUL_IDS.navigation));
 const wisdoms: Wisdom[] = await cached("wisdoms", getWisdoms);
+
+// Nur Einträge, die in Contentful unter "visible" den Wert "footer" haben
+const footerLinks = Array.isArray(navigation?.data)
+  ? navigation.data.filter((item: any) => item.visible?.includes("footer"))
+  : [];
 
 // ⚡ Zufallszahl-Generator
 function getRandomInteger(min: number, max: number): number {
@@ -26,7 +32,7 @@ const quote = wisdoms.length > 0
   : { props: { quote: "Kein Zitat gefunden", author: "" } };
 ---
 
-<footer class="text-center bg-brand text-white md:grid grid-cols-3">
+<footer class="text-center bg-brand text-white md:grid grid-cols-3 pb-20 md:pb-0">
   <!-- Zitat -->
   <div class="p-4 col-span-2">
     <blockquote class="p-4 font-primaryExtraLight text-xl md:text-2xl text-left">
@@ -40,8 +46,7 @@ const quote = wisdoms.length > 0
   <nav class="p-4">
     <ul class="pt-3 md:pt-0 md:ps-2 border-t md:border-t-0 md:border-s border-white md:text-left font-smallCaps lowercase tracking-wider">
       {
-        Array.isArray(navigation.data)
-          ? navigation.data.map((item: any) => (
+        footerLinks.map((item: any) => (
               <li>
                 <a
                   class="block px-4 py-1 hover:underline underline-offset-4 hover:bg-black/10"
@@ -51,10 +56,12 @@ const quote = wisdoms.length > 0
                 </a>
               </li>
             ))
-          : <li>Keine Navigation gefunden</li>
       }
     </ul>
   </nav>
+
+  <!-- Stellenangebot (falls in Contentful gesetzt) -->
+  <JobOfferBanner />
 
   <!-- Copyright -->
   <p class="p-4 border-t border-white col-span-3 font-smallCapsLight tracking-wider">

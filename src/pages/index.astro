@@ -80,7 +80,7 @@ const jsonLd = {
   </header>
 
   <main>
-    <RichTextContainer class="p-4 text-center" content={landingPage.props.introText} />
+    <RichTextContainer class="p-4 text-center prose-h2:underline prose-h2:decoration-2 prose-h2:underline-offset-8" content={landingPage.props.introText} />
 
     <!-- Team -->
     <TeamList teamMembers={teamMembers} />
@@ -92,7 +92,7 @@ const jsonLd = {
     {fundstuecke.length > 0 && (
       <FundstueckList items={fundstuecke} limit={3}>
         {landingPage.props.fundstueckeText && (
-          <RichTextContainer slot="intro" class="px-4 text-center max-w-3xl mx-auto mb-10 mt-0" style="margin-top: 0;" content={landingPage.props.fundstueckeText} />
+          <RichTextContainer slot="intro" class="px-4 text-center max-w-3xl mx-auto mb-10 mt-0 prose-h2:underline prose-h2:decoration-2 prose-h2:underline-offset-8" style="margin-top: 0;" content={landingPage.props.fundstueckeText} />
         )}
       </FundstueckList>
     )}
@@ -101,7 +101,7 @@ const jsonLd = {
     <section class="mb-8">
       <SectionHeader title="Kontakt" id="contact" />
       <Map id="map" data={data} />
-      <RichTextContainer class="p-4 text-center" content={landingPage.props.contactText} />
+      <RichTextContainer class="p-4 text-center prose-h2:underline prose-h2:decoration-2 prose-h2:underline-offset-8" content={landingPage.props.contactText} />
       <ContactForm />
     </section>
 
