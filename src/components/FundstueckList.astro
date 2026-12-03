@@ -1,18 +1,13 @@
 ---
 import SectionHeader from "./SectionHeader.astro";
 
-interface Tag {
-  id: string;
-  name: string;
-}
-
 interface Fundstueck {
   props: {
     title: string;
     url: string;
     description: string;
     imageUrl?: string;
-    tags: Tag[];
+    categories: string[];
   };
 }
 
@@ -27,12 +22,16 @@ const { items, limit, moreHref, showFilter } = Astro.props as Props;
 const visibleItems = limit ? items.slice(0, limit) : items;
 const showTeaser = limit !== undefined && items.length > limit;
 
-const tagFrequency = items.flatMap((item) => item.props.tags).reduce<Record<string, number>>(
-  (acc, t) => { acc[t.id] = (acc[t.id] ?? 0) + 1; return acc; }, {}
-);
-const allTags = showFilter
-  ? [...new Map(items.flatMap((item) => item.props.tags).map((t) => [t.id, t])).values()]
-      .sort((a, b) => (tagFrequency[b.id] ?? 0) - (tagFrequency[a.id] ?? 0))
+// Alphabetisch sortiert, "Sonstiges" immer am Ende ("Alle" steht fest davor im Markup)
+const LAST_CATEGORY = "Sonstiges";
+const allCategories = showFilter
+  ? [...new Set(items.flatMap((item) => item.props.categories))].sort(
+      (a, b) => {
+        if (a === LAST_CATEGORY) return 1;
+        if (b === LAST_CATEGORY) return -1;
+        return a.localeCompare(b, "de");
+      },
+    )
   : [];
 ---
 
@@ -41,12 +40,12 @@ const allTags = showFilter
 
   <slot name="intro" />
 
-  {showFilter && allTags.length > 0 && (
+  {showFilter && allCategories.length > 0 && (
     <div class="mx-auto max-w-3xl mb-6">
       <div class="relative">
         <div
           id="tag-container"
-          class="flex flex-wrap gap-2 overflow-hidden transition-[max-height] duration-300 ease-in-out"
+          class="flex flex-wrap justify-center gap-2 overflow-hidden transition-[max-height] duration-300 ease-in-out"
           style="max-height: 82px;"
         >
           <button
@@ -55,12 +54,12 @@ const allTags = showFilter
           >
             Alle
           </button>
-          {allTags.map((tag) => (
+          {allCategories.map((category) => (
             <button
               class="tag-filter text-brand border border-brand font-smallCaps tracking-wider text-sm px-4 py-1 transition-all hover:bg-brand hover:text-white hover:scale-105 hover:shadow-lg"
-              data-tag={tag.id}
+              data-tag={category}
             >
-              {tag.name}
+              {category}
             </button>
           ))}
         </div>
@@ -80,19 +79,24 @@ const allTags = showFilter
 
   <ul class="grid grid-cols-1 sm:grid-cols-2 gap-6 mx-auto max-w-3xl">
     {visibleItems.map((item) => (
-      <li data-tags={item.props.tags.map((t) => t.id).join(",")}>
-        <a class="group" href={item.props.url} target="_blank" rel="noopener noreferrer">
+      <li data-tags={item.props.categories.join(",")}>
+        <a
+          class="group"
+          href={item.props.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           <article class="flex flex-col overflow-hidden group-hover:shadow-lg transition-all group-hover:scale-105 h-full">
-
             <div class="relative aspect-video bg-gray-100">
-              {item.props.imageUrl
-                ? <img
-                    src={item.props.imageUrl}
-                    alt={item.props.title}
-                    class="absolute inset-0 w-full h-full object-cover"
-                  />
-                : <div class="absolute inset-0 bg-brand/10" />
-              }
+              {item.props.imageUrl ? (
+                <img
+                  src={item.props.imageUrl}
+                  alt={item.props.title}
+                  class="absolute inset-0 w-full h-full object-cover"
+                />
+              ) : (
+                <div class="absolute inset-0 bg-brand/10" />
+              )}
             </div>
 
             <div class="bg-brand px-4 py-3">
@@ -104,11 +108,12 @@ const allTags = showFilter
             {item.props.description && (
               <div class="bg-white px-4 py-3 flex-1">
                 {item.props.description.split("\n\n").map((para) => (
-                  <p class="text-gray-700 text-sm leading-relaxed mt-1 first:mt-0">{para}</p>
+                  <p class="text-gray-700 text-sm leading-relaxed mt-1 first:mt-0">
+                    {para}
+                  </p>
                 ))}
               </div>
             )}
-
           </article>
         </a>
       </li>
@@ -116,7 +121,9 @@ const allTags = showFilter
     {showTeaser && (
       <li class="flex">
         <article class="flex flex-col flex-1 items-center justify-center p-8 text-center">
-          <p class="text-gray-700 text-sm mb-4">Wenn Sie mehr lesen möchten …</p>
+          <p class="text-gray-700 text-sm mb-4">
+            Wenn Sie mehr lesen möchten …
+          </p>
           <a
             href={moreHref || "/fundstuecke"}
             class="inline-block bg-brand text-white font-smallCaps tracking-wider px-6 py-2 hover:underline hover:underline-offset-4 hover:scale-105 hover:shadow-lg transition-all text-lg"
@@ -129,63 +136,65 @@ const allTags = showFilter
   </ul>
 </section>
 
-{showFilter && (
-  <script>
-    const COLLAPSED_HEIGHT = 82;
+{showFilter && <script>
+  const COLLAPSED_HEIGHT = 82;
 
-    const container = document.getElementById("tag-container") as HTMLDivElement | null;
-    const fade = document.getElementById("tag-fade") as HTMLDivElement | null;
-    const toggle = document.getElementById("tag-toggle") as HTMLButtonElement | null;
+  const container = document.getElementById(
+    "tag-container",
+  ) as HTMLDivElement | null;
+  const fade = document.getElementById("tag-fade") as HTMLDivElement | null;
+  const toggle = document.getElementById(
+    "tag-toggle",
+  ) as HTMLButtonElement | null;
 
-    if (container && fade && toggle) {
-      if (container.scrollHeight <= COLLAPSED_HEIGHT) {
-        toggle.style.display = "none";
-        fade.style.display = "none";
+  if (container && fade && toggle) {
+    if (container.scrollHeight <= COLLAPSED_HEIGHT) {
+      toggle.style.display = "none";
+      fade.style.display = "none";
+    }
+
+    let isOpen = false;
+    toggle.addEventListener("click", () => {
+      if (!isOpen) {
+        container.style.maxHeight = container.scrollHeight + "px";
+        fade.style.opacity = "0";
+        toggle.textContent = "weniger …";
+      } else {
+        container.style.maxHeight = COLLAPSED_HEIGHT + "px";
+        fade.style.opacity = "1";
+        toggle.textContent = "mehr …";
       }
-
-      let isOpen = false;
-      toggle.addEventListener("click", () => {
-        if (!isOpen) {
-          container.style.maxHeight = container.scrollHeight + "px";
-          fade.style.opacity = "0";
-          toggle.textContent = "weniger …";
-        } else {
-          container.style.maxHeight = COLLAPSED_HEIGHT + "px";
-          fade.style.opacity = "1";
-          toggle.textContent = "mehr …";
-        }
-        isOpen = !isOpen;
-      });
-    }
-
-    const buttons = document.querySelectorAll<HTMLButtonElement>(".tag-filter");
-    const listItems = document.querySelectorAll<HTMLLIElement>("[data-tags]");
-
-    function setActive(btn: HTMLButtonElement) {
-      buttons.forEach((b) => {
-        const active = b === btn;
-        b.classList.toggle("bg-brand", active);
-        b.classList.toggle("text-white", active);
-        b.classList.toggle("text-brand", !active);
-        b.classList.toggle("hover:bg-brand", !active);
-        b.classList.toggle("hover:text-white", !active);
-      });
-    }
-
-    buttons.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tag = btn.dataset.tag!;
-        setActive(btn);
-
-        if (tag === "__all__") {
-          listItems.forEach((li) => li.style.removeProperty("display"));
-        } else {
-          listItems.forEach((li) => {
-            const tags = li.dataset.tags?.split(",") ?? [];
-            li.style.display = tags.includes(tag) ? "" : "none";
-          });
-        }
-      });
+      isOpen = !isOpen;
     });
-  </script>
-)}
+  }
+
+  const buttons = document.querySelectorAll<HTMLButtonElement>(".tag-filter");
+  const listItems = document.querySelectorAll<HTMLLIElement>("[data-tags]");
+
+  function setActive(btn: HTMLButtonElement) {
+    buttons.forEach((b) => {
+      const active = b === btn;
+      b.classList.toggle("bg-brand", active);
+      b.classList.toggle("text-white", active);
+      b.classList.toggle("text-brand", !active);
+      b.classList.toggle("hover:bg-brand", !active);
+      b.classList.toggle("hover:text-white", !active);
+    });
+  }
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tag = btn.dataset.tag!;
+      setActive(btn);
+
+      if (tag === "__all__") {
+        listItems.forEach((li) => li.style.removeProperty("display"));
+      } else {
+        listItems.forEach((li) => {
+          const tags = li.dataset.tags?.split(",") ?? [];
+          li.style.display = tags.includes(tag) ? "" : "none";
+        });
+      }
+    });
+  });
+</script>}

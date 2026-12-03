@@ -14,6 +14,7 @@ import type {
   Bookmark,
 } from "./types";
 import { fetchOgMeta } from "./fetchOgMeta";
+import { documentToPlainTextString } from "@contentful/rich-text-plain-text-renderer";
 
 // -------------------------
 // Interfaces für Contentful
@@ -296,8 +297,9 @@ interface CFBookmark {
   contentTypeId: "bookmark";
   fields: {
     title: EntryFieldTypes.Text;
+    category?: EntryFieldTypes.Array<EntryFieldTypes.Symbol>;
     url: EntryFieldTypes.Text;
-    description?: EntryFieldTypes.Text;
+    description?: EntryFieldTypes.RichText;
     image?: {
       fields: { file: { url: EntryFieldTypes.Text } };
     };
@@ -305,20 +307,15 @@ interface CFBookmark {
 }
 
 export const getBookmarks = async (): Promise<Bookmark[]> => {
-  const [entries, tagsCollection] = await Promise.all([
-    contentfulClient.getEntries<CFBookmark>({ content_type: "bookmark", order: ["-sys.createdAt"] }),
-    contentfulClient.getTags(),
-  ]);
-
-  const tagNameMap = new Map(tagsCollection.items.map((t) => [t.sys.id, t.name]));
+  const entries = await contentfulClient.getEntries<CFBookmark>({
+    content_type: "bookmark",
+    order: ["-sys.createdAt"],
+  });
 
   const results = await Promise.all(
     entries.items.map(async (item) => {
-      const { title, url, description, image } = item.fields;
-      const tags = (item.metadata?.tags ?? []).map((t) => ({
-        id: t.sys.id,
-        name: tagNameMap.get(t.sys.id) ?? t.sys.id,
-      }));
+      const { title, url, description, image, category } = item.fields;
+      const categories = category ?? [];
 
       let resolvedImageUrl = image
         ? `https:${image.fields.file.url}`
@@ -327,7 +324,11 @@ export const getBookmarks = async (): Promise<Bookmark[]> => {
       const og = await fetchOgMeta(url);
       if (!og) return null;
 
-      const resolvedDescription = [description, og.description]
+      const descriptionText = description
+        ? documentToPlainTextString(description, "\n\n").trim()
+        : "";
+
+      const resolvedDescription = [descriptionText, og.description]
         .filter(Boolean)
         .join("\n\n");
 
@@ -340,7 +341,7 @@ export const getBookmarks = async (): Promise<Bookmark[]> => {
           url,
           description: resolvedDescription,
           imageUrl: resolvedImageUrl,
-          tags,
+          categories,
         },
       };
     })
