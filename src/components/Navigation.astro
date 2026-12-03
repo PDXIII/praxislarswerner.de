@@ -2,6 +2,7 @@
 import { getConfigByID } from "../lib/API";
 import { CONTENTFUL_IDS } from "../lib/constants";
 import { Icon } from "astro-icon/components";
+import { getJobOffer } from "../lib/jobOffer";
 
 interface NavigationItem {
   name: string;
@@ -11,6 +12,9 @@ interface NavigationItem {
 }
 
 const navigation = await getConfigByID(CONTENTFUL_IDS.navigation) as { data: NavigationItem[] };
+
+// "Jobs" nur zeigen, wenn in Contentful ein Stellenangebot aktiv ist
+const jobOffer = await getJobOffer();
 ---
 
 <nav
@@ -29,6 +33,16 @@ const navigation = await getConfigByID(CONTENTFUL_IDS.navigation) as { data: Nav
           </a>
         </li>
       ))}
+    {jobOffer && (
+      <li>
+        <a
+          class="leading-6 block p-4 bg-brand text-white hover:bg-white hover:text-brand transition-all drop-shadow-sm"
+          href={`/${jobOffer.params.slug}`}
+        >
+          Jobs
+        </a>
+      </li>
+    )}
   </ul>
 
   <ul class="md:hidden flex">
