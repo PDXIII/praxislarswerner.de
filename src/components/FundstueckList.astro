@@ -1,18 +1,13 @@
 ---
 import SectionHeader from "./SectionHeader.astro";
 
-interface Tag {
-  id: string;
-  name: string;
-}
-
 interface Fundstueck {
   props: {
     title: string;
     url: string;
     description: string;
     imageUrl?: string;
-    tags: Tag[];
+    categories: string[];
   };
 }
 
@@ -27,12 +22,11 @@ const { items, limit, moreHref, showFilter } = Astro.props as Props;
 const visibleItems = limit ? items.slice(0, limit) : items;
 const showTeaser = limit !== undefined && items.length > limit;
 
-const tagFrequency = items.flatMap((item) => item.props.tags).reduce<Record<string, number>>(
-  (acc, t) => { acc[t.id] = (acc[t.id] ?? 0) + 1; return acc; }, {}
+const categoryFrequency = items.flatMap((item) => item.props.categories).reduce<Record<string, number>>(
+  (acc, c) => { acc[c] = (acc[c] ?? 0) + 1; return acc; }, {}
 );
-const allTags = showFilter
-  ? [...new Map(items.flatMap((item) => item.props.tags).map((t) => [t.id, t])).values()]
-      .sort((a, b) => (tagFrequency[b.id] ?? 0) - (tagFrequency[a.id] ?? 0))
+const allCategories = showFilter
+  ? Object.keys(categoryFrequency).sort((a, b) => categoryFrequency[b] - categoryFrequency[a])
   : [];
 ---
 
@@ -41,7 +35,7 @@ const allTags = showFilter
 
   <slot name="intro" />
 
-  {showFilter && allTags.length > 0 && (
+  {showFilter && allCategories.length > 0 && (
     <div class="mx-auto max-w-3xl mb-6">
       <div class="relative">
         <div
@@ -55,12 +49,12 @@ const allTags = showFilter
           >
             Alle
           </button>
-          {allTags.map((tag) => (
+          {allCategories.map((category) => (
             <button
               class="tag-filter text-brand border border-brand font-smallCaps tracking-wider text-sm px-4 py-1 transition-all hover:bg-brand hover:text-white hover:scale-105 hover:shadow-lg"
-              data-tag={tag.id}
+              data-tag={category}
             >
-              {tag.name}
+              {category}
             </button>
           ))}
         </div>
@@ -80,7 +74,7 @@ const allTags = showFilter
 
   <ul class="grid grid-cols-1 sm:grid-cols-2 gap-6 mx-auto max-w-3xl">
     {visibleItems.map((item) => (
-      <li data-tags={item.props.tags.map((t) => t.id).join(",")}>
+      <li data-tags={item.props.categories.join(",")}>
         <a class="group" href={item.props.url} target="_blank" rel="noopener noreferrer">
           <article class="flex flex-col overflow-hidden group-hover:shadow-lg transition-all group-hover:scale-105 h-full">
 
